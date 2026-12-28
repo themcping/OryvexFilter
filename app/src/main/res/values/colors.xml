@@ -1,1 +1,6 @@
-<resources><color name="icon_bg">#0B0F19</color></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#000000</color>
+    <color name="oryvex_bg">#000000</color>
+    <color name="oryvex_blue">#2563EB</color>
+</resources>

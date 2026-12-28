@@ -1,5 +1,9 @@
 # Changelog — Oryvex Filter
 
+## 1.3.0 — Pure Blue & Black Flat Theme + Nano Banana Icon & Banner (Created by Muvixo)
+- **Zero Gradients — Pure Blue & Black Theme:** Removed all gradients across `MainActivity.kt`, `Ui.kt`, and `Art.kt` in favor of a sharp OLED pitch-black (`#000000`), deep carbon (`#0A0F1A`), and electric royal blue (`#2563EB` / `#3B82F6`) flat design.
+- **Refreshed Nano Banana Icon & Banner:** Replaced all launcher mipmap icons, adaptive foreground icon, `docs/icon.png`, and `docs/banner.png` with crisp pure black & electric blue vector-style artwork.
+
 ## 1.2.0 — Next-Gen Neo-Glassmorphic Kotlin GUI (Created by Muvixo)
 - **Floating Glassmorphic Dock Navigation:** Replaced the classic bottom bar with a detached hovering glass pill dock (`28dp` radius, luminous cyan rim stroke, animated spring pop-in active pill) over an obsidian-aurora gradient canvas.
 - **Bento Telemetry Dashboard:** Added a 3-column quick-stat Bento row (Active IP with tap-to-copy, live Engine badge, and History Match Rate), upgraded Hero telemetry card with dynamic status rim lighting, and luminous cyan-to-indigo gradient CTA pills.

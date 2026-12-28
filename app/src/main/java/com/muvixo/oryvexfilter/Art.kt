@@ -8,14 +8,10 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.DashPathEffect
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RadialGradient
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.SweepGradient
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -75,17 +71,12 @@ object Art {
             c.save()
             c.clipPath(mask)
             p.style = Paint.Style.FILL
-            p.shader = LinearGradient(
-                0f, h, w, 0f,
-                intArrayOf(0xff0b132b.toInt(), 0xff0f172a.toInt(), 0xff0c2438.toInt()),
-                null, Shader.TileMode.CLAMP
-            )
+            p.color = 0xff0a0f1a.toInt()
             c.drawRect(0f, 0f, w, h, p)
-            p.shader = null
 
             val r = Random(285)
             for (i in 0 until 90) {
-                p.color = if (i % 4 == 0) 0x7722d3ee else 0x38818cf8
+                p.color = if (i % 4 == 0) 0x663b82f6 else 0x332563eb
                 c.drawCircle(w * r.nextFloat(), h * r.nextFloat(), w * .0016f, p)
             }
 
@@ -101,11 +92,11 @@ object Art {
                         w, h * (1.12f - .46f * d)
                     )
                 }
-                p.shader = LinearGradient(0f, 0f, w, 0f, 0x666366f1, 0x3822d3ee, Shader.TileMode.CLAMP)
+                p.color = 0x332563eb
                 c.drawPath(wave, p)
             }
-            p.shader = null
-            p.color = 0x4422d3ee
+            
+            p.color = 0xff1e3a8a.toInt()
             p.strokeWidth = w * .004f
             c.drawPath(mask, p)
             c.restore()
@@ -173,9 +164,8 @@ object Art {
 
         private fun glow(c: Canvas, x: Float, y: Float, r: Float, col: Int) {
             p.style = Paint.Style.FILL
-            p.shader = RadialGradient(x, y, r, col, col and 0xffffff, Shader.TileMode.CLAMP)
+            p.color = (col and 0x00ffffff) or 0x22000000
             c.drawCircle(x, y, r, p)
-            p.shader = null
         }
 
         private fun node(c: Canvas, x: Float, y: Float, r: Float) {
@@ -185,7 +175,7 @@ object Art {
                 c.drawCircle(x, y, r * 1.2f, p)
                 return
             }
-            glow(c, x, y, 10 * r, 0xff22d3ee.toInt())
+            glow(c, x, y, 10 * r, 0xff2563eb.toInt())
             p.color = 0xfff0fdff.toInt()
             c.drawCircle(x, y, r * 1.6f, p)
         }
@@ -193,17 +183,13 @@ object Art {
         private fun build(c: Canvas, w: Int) {
             c.scale(w / 200f, w / 200f)
             c.translate(100f, 100f)
-            if (lit) glow(c, 0f, 0f, 100f, 0xff22d3ee.toInt())
-            p.shader = RadialGradient(
-                -28f, -48f, 127f,
-                intArrayOf(0xff1e3a8a.toInt(), 0xff0f294a.toInt(), 0xff070b14.toInt()),
-                null, Shader.TileMode.CLAMP
-            )
+            if (lit) glow(c, 0f, 0f, 100f, 0xff2563eb.toInt())
+            p.style = Paint.Style.FILL
+            p.color = 0xff070d19.toInt()
             c.drawCircle(0f, 0f, 75f, p)
-            p.shader = null
             p.style = Paint.Style.STROKE
             p.strokeWidth = .44f
-            p.color = 0x5238bdf8
+            p.color = 0x552563eb
             c.save()
             c.rotate(-13f)
             for (j in -3..3) {
@@ -226,16 +212,16 @@ object Art {
             }
 
             p.style = Paint.Style.STROKE
-            p.color = 0xaa22d3ee.toInt()
+            p.color = 0xff3b82f6.toInt()
             p.strokeWidth = .88f
             c.drawCircle(0f, 0f, 75f, p)
-            p.color = 0x49818cf8
+            p.color = 0x443b82f6
             p.strokeWidth = .48f
             c.drawCircle(0f, 0f, 78f, p)
 
             c.save()
             c.rotate(-23f)
-            p.color = 0xbd67e8f9.toInt()
+            p.color = 0xcc60a5fa.toInt()
             p.strokeWidth = .92f
             c.drawArc(-101f, -29f, 101f, 29f, -44f, 268f, false, p)
             node(c, -87f, 14f, 1.5f)
@@ -296,13 +282,9 @@ object Art {
                     c.save()
                     c.rotate(angle)
                     p.style = Paint.Style.FILL
-                    p.shader = SweepGradient(
-                        0f, 0f,
-                        intArrayOf(0x0022d3ee, 0x0022d3ee, 0x5522d3ee),
-                        floatArrayOf(0f, 0.72f, 1f)
-                    )
-                    c.drawCircle(0f, 0f, 75f, p)
-                    p.shader = null
+                    p.color = 0x262563eb
+                    c.drawArc(-75f, -75f, 75f, 75f, -55f, 55f, true, p)
+                    
                     p.style = Paint.Style.STROKE
                     p.strokeWidth = 2.4f
                     p.strokeCap = Paint.Cap.ROUND
@@ -400,7 +382,7 @@ object Art {
                 4 -> {
                     p.style = Paint.Style.STROKE
                     p.strokeWidth = 1.7f
-                    p.shader = LinearGradient(2f, 2f, 22f, 22f, 0xff22d3ee.toInt(), 0xff6366f1.toInt(), Shader.TileMode.CLAMP)
+                    p.color = 0xff3b82f6.toInt()
                     path.moveTo(12f, 2.5f)
                     path.lineTo(20f, 6f)
                     path.lineTo(20f, 12.5f)
@@ -410,9 +392,9 @@ object Art {
                     path.close()
                     c.drawPath(path, p)
                     c.drawCircle(12f, 11.8f, 4.2f, p)
-                    p.shader = null
+                    
                     p.style = Paint.Style.FILL
-                    p.color = 0xff22d3ee.toInt()
+                    p.color = 0xff2563eb.toInt()
                     c.drawCircle(12f, 11.8f, 1.9f, p)
                 }
                 7 -> {
@@ -442,13 +424,9 @@ object Art {
                 }
                 9 -> {
                     p.style = Paint.Style.FILL
-                    p.shader = LinearGradient(
-                        2f, 23f, 18f, 0f,
-                        intArrayOf(0xffffc24a.toInt(), 0xfff53267.toInt(), 0xff8a43ea.toInt()),
-                        null, Shader.TileMode.CLAMP
-                    )
+                    p.color = 0xff2563eb.toInt()
                     c.drawRoundRect(2f, 2f, 22f, 22f, 6f, 6f, p)
-                    p.shader = null
+                    
                     p.style = Paint.Style.STROKE
                     p.color = Color.WHITE
                     p.strokeWidth = 1.4f
@@ -564,19 +542,18 @@ object Art {
                 }
                 p.style = Paint.Style.STROKE
                 p.strokeWidth = 2.2f * d
-                p.color = Color.WHITE
-                p.shader = LinearGradient(l, 0f, r, 0f, MainActivity.shade(m), MainActivity.shade(b), Shader.TileMode.CLAMP)
+                p.color = MainActivity.shade(b)
                 c.drawPath(curve, p)
 
                 curve.lineTo(r, height.toFloat())
                 curve.lineTo(l, height.toFloat())
                 curve.close()
                 p.style = Paint.Style.FILL
-                p.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), 0x4422d3ee, 0x006366f1, Shader.TileMode.CLAMP)
+                p.color = 0x1c2563eb
                 c.drawPath(curve, p)
             }
 
-            p.shader = null
+            
             p.style = Paint.Style.FILL
             val scrubX = xFor(animatedIndex)
             p.color = 0x9964748b.toInt()
@@ -587,7 +564,7 @@ object Art {
                 val isSel = i == active
                 val r = if (isSel) 4.8f else 2.6f
                 if (isSel) {
-                    p.color = 0x4422d3ee
+                    p.color = 0xff1e3a8a.toInt()
                     c.drawCircle(x(i), y(s), 9.5f * d, p)
                 }
                 p.color = MainActivity.CARD

@@ -11,7 +11,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 
-/** Floating Neo-Glassmorphic dark modals, pickers, and input sheets for Oryvex Filter. */
+/** Floating flat Blue & Black modals, pickers, and input sheets for Oryvex Filter (zero gradients). */
 object Ui {
 
     class SheetHandle(
@@ -48,27 +48,24 @@ object Ui {
             @Suppress("DEPRECATION")
             statusBarColor = 0x00000000
             @Suppress("DEPRECATION")
-            navigationBarColor = 0xff050811.toInt()
+            navigationBarColor = 0xff000000.toInt()
         }
 
         val dpUnit = a.resources.displayMetrics.density
         val backdrop = FrameLayout(a).apply {
-            setBackgroundColor(0xD802050E.toInt())
+            setBackgroundColor(0xD9000000.toInt())
         }
 
-        // Modern floating glass card sheet (detached with rounded all-4 corners)
         val panel = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(22))
             isClickable = true
             elevation = a.dp(24).toFloat()
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xff131f3a.toInt(), 0xff0b1326.toInt())
-            ).apply {
-                cornerRadius = a.dp(28).toFloat()
-                setStroke(maxOf(1, a.dp(1)), 0x4438bdf8)
+            background = GradientDrawable().apply {
+                setColor(0xff0a0f1a.toInt())
+                cornerRadius = a.dp(26).toFloat()
+                setStroke(maxOf(1, a.dp(1)), 0xff1e3a8a.toInt())
             }
         }
 
@@ -76,20 +73,15 @@ object Ui {
         backdrop.setOnClickListener { sheetHandle.dismiss() }
         d.setOnCancelListener { sheetHandle.dismiss() }
 
-        // Luminous drag handle pill
         val handlePill = View(a).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x5522d3ee, 0x55818cf8)
-            ).apply { cornerRadius = a.dp(4).toFloat() }
+            background = a.shape(0xff2563eb.toInt(), 4)
         }
-        val hlp = LinearLayout.LayoutParams(a.dp(44), a.dp(4)).apply {
+        val hlp = LinearLayout.LayoutParams(a.dp(42), a.dp(4)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = a.dp(14)
         }
         panel.addView(handlePill, hlp)
 
-        // Header row
         val head = a.box(panel, true, 0, 0)
         val titles = a.box(head, false, 0, 0)
         a.weighted(titles)
@@ -101,17 +93,12 @@ object Ui {
         close.gravity = Gravity.CENTER
         close.minWidth = a.dp(34)
         close.minHeight = a.dp(34)
-        close.background = a.shape(0xff1a2947.toInt(), 17).apply {
-            setStroke(maxOf(1, a.dp(1)), 0x2694a3b8)
+        close.background = a.shape(0xff111a2e.toInt(), 17).apply {
+            setStroke(maxOf(1, a.dp(1)), 0xff1e2d4d.toInt())
         }
         a.tap(close) { sheetHandle.dismiss() }
 
-        val div = View(a).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0x0022d3ee, 0x4422d3ee, 0x00818cf8)
-            )
-        }
+        val div = View(a).apply { setBackgroundColor(0xff162442.toInt()) }
         val dlp = LinearLayout.LayoutParams(-1, maxOf(1, a.dp(1))).apply {
             topMargin = a.dp(10)
             bottomMargin = a.dp(12)
@@ -165,7 +152,7 @@ object Ui {
             val ok = a.btn(
                 row,
                 positiveLabel,
-                if (destructive) 0xff4c1d2e.toInt() else MainActivity.MINT
+                if (destructive) 0xff3b1219.toInt() else MainActivity.MINT
             ) {
                 handle.dismiss { onPositive() }
             }
@@ -183,9 +170,9 @@ object Ui {
     ) {
         sheet(a, title, subtitle) { body, handle ->
             for (i in labels.indices) {
-                val item = a.box(body, true, 0xff14213d.toInt(), 14)
-                item.background = a.shape(0xff14213d.toInt(), 16).apply {
-                    setStroke(maxOf(1, a.dp(1)), 0x3338bdf8)
+                val item = a.box(body, true, 0xff10182b.toInt(), 14)
+                item.background = a.shape(0xff10182b.toInt(), 16).apply {
+                    setStroke(maxOf(1, a.dp(1)), 0xff1e335c.toInt())
                 }
                 (item.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(8)
 
@@ -215,18 +202,18 @@ object Ui {
                 val row = a.box(
                     body,
                     true,
-                    if (active) 0xff112b42.toInt() else 0xff131e36.toInt(),
+                    if (active) 0xff0d1e42.toInt() else 0xff10182b.toInt(),
                     14
                 )
                 row.background = a.shape(
-                    if (active) 0xff112b42.toInt() else 0xff131e36.toInt(),
+                    if (active) 0xff0d1e42.toInt() else 0xff10182b.toInt(),
                     16
                 ).apply {
-                    setStroke(maxOf(1, a.dp(1)), if (active) MainActivity.MINT else 0x2694a3b8)
+                    setStroke(maxOf(1, a.dp(1)), if (active) MainActivity.MINT else 0xff1c2942.toInt())
                 }
                 (row.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(8)
 
-                a.weighted(a.txt(row, labels[i], 14, if (active) MainActivity.MINT else MainActivity.INK, active))
+                a.weighted(a.txt(row, labels[i], 14, if (active) MainActivity.BLUE else MainActivity.INK, active))
                 val dot = a.txt(row, if (active) "●" else "○", 15, if (active) MainActivity.MINT else MainActivity.DIM, true)
                 a.fixed(dot)
                 a.tap(row) { handle.dismiss { onPick(i) } }
@@ -252,7 +239,7 @@ object Ui {
                 isSingleLine = true
                 typeface = a.regular
                 setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
-                background = a.shape(0xff070d1c.toInt(), 16).apply {
+                background = a.shape(0xff000000.toInt(), 16).apply {
                     setStroke(maxOf(1, a.dp(1)), MainActivity.MINT)
                 }
             }
