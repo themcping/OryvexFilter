@@ -18,6 +18,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Kotlin 2.0.21 CLI compiler
+        run: |
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip -o "$RUNNER_TEMP/kotlinc.zip"
+          echo "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a  $RUNNER_TEMP/kotlinc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/kotlinc.zip" -d "$RUNNER_TEMP"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+
       - name: Verify bundled dependencies
         run: |
           echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
@@ -31,13 +39,13 @@ jobs:
           test -n "$VERSION_NAME"
           test -n "$VERSION_CODE"
 
-      - name: Run analysis, radio simulation & loopback HTTPS tests
+      - name: Run Kotlin analysis, radio simulation & loopback HTTPS tests
         run: |
           curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
           echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $RUNNER_TEMP/json.jar" | sha256sum -c -
           bash tests/run.sh "$RUNNER_TEMP/json.jar"
 
-      - name: Build aligned unsigned APK
+      - name: Build aligned unsigned Kotlin APK
         run: |
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"

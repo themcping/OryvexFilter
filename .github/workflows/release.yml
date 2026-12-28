@@ -52,7 +52,16 @@ jobs:
             fi
           fi
 
-      - name: Run unit & loopback HTTPS test suite
+      - name: Install Kotlin 2.0.21 CLI compiler
+        if: steps.ver.outputs.should_release == 'true'
+        run: |
+          curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip -o "$RUNNER_TEMP/kotlinc.zip"
+          echo "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a  $RUNNER_TEMP/kotlinc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/kotlinc.zip" -d "$RUNNER_TEMP"
+          echo "KOTLIN_HOME=$RUNNER_TEMP/kotlinc" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/kotlinc/bin" >> "$GITHUB_PATH"
+
+      - name: Run Kotlin unit & loopback HTTPS test suite
         if: steps.ver.outputs.should_release == 'true'
         run: |
           curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
@@ -114,6 +123,7 @@ jobs:
             echo ""
             echo "**Created by Muvixo**"
             echo ""
+            echo "- 100% Kotlin rewrite with silky-smooth 60/120fps native animations (custom cubic-bezier & spring curves, tactile press-scale micro-interactions, staggered card entrances, animated bottom-sheet modals, radar sweep + sonar pulses + orbiting satellite)"
             echo "- Dual-stack IPv4 & IPv6 HTTPS reachability diagnostics"
             echo "- Custom modern glassmorphic UI & modals with bundled Noto Sans English font"
             echo "- Built-in Root + Shizuku radio cycling engine & customizable target endpoints"
