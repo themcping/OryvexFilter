@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Oryvex Filter
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove any personal IP addresses or sensitive carrier metadata before posting logs.
+  - type: input
+    id: version
+    attributes:
+      label: App & Android Version
+      placeholder: "e.g., Oryvex Filter 1.0.0 on Android 14"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Monitoring Mode
+      options:
+        - Single Reachability Probe
+        - Continuous Monitoring
+        - Automated Airplane Mode (Built-in Root / Shizuku)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Steps to Reproduce
+    validations:
+      required: true

@@ -1,0 +1,52 @@
+name: CI — Test & Verify Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify bundled dependencies
+        run: |
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          (cd libs && sha256sum -c SHA256SUMS)
+
+      - name: Verify version metadata in app/build.gradle
+        run: |
+          VERSION_NAME=$(awk -F"'" '/versionName /{print $2}' app/build.gradle)
+          VERSION_CODE=$(awk '/versionCode /{print $2}' app/build.gradle)
+          echo "Detected versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+          test -n "$VERSION_NAME"
+          test -n "$VERSION_CODE"
+
+      - name: Run analysis, radio simulation & loopback HTTPS tests
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $RUNNER_TEMP/json.jar" | sha256sum -c -
+          bash tests/run.sh "$RUNNER_TEMP/json.jar"
+
+      - name: Build aligned unsigned APK
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          bash tools/build-apk.sh
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 build/standalone/OryvexFilter-unsigned.apk
+
+      - name: Upload CI APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OryvexFilter-ci-unsigned
+          path: build/standalone/OryvexFilter-unsigned.apk
+          retention-days: 14

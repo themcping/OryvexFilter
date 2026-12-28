@@ -1,0 +1,92 @@
+ORYVEX FILTER PROPRIETARY SOURCE-AVAILABLE LICENSE & BRAND PROTECTION AGREEMENT
+Version 1.0 — Effective 2026
+
+Copyright © 2026 Muvixo. All Rights Reserved.
+
+================================================================================
+1. OWNERSHIP & PROPRIETARY RIGHTS
+================================================================================
+This software, including its source code, compiled binaries, architecture,
+algorithms, custom user interface and modal system, bundled artwork, icons,
+banners, CI/CD workflows, documentation, and associated assets (collectively,
+the "Software"), known as "Oryvex Filter", is the exclusive intellectual
+property of Muvixo ("Licensor"). All rights, title, and interest in and to the
+Software are strictly reserved by Muvixo.
+
+================================================================================
+2. STRICTLY LIMITED INSPECTION GRANT (NO COPYING OR REDISTRIBUTION)
+================================================================================
+Subject to your strict compliance with this Agreement, Muvixo grants you a
+limited, non-exclusive, non-transferable, revocable license solely to:
+  (a) View and inspect the source code for personal security verification and
+      personal evaluation; and
+  (b) Compile and run the unmodified Software strictly for your own personal,
+      non-commercial use on devices you personally own.
+
+================================================================================
+3. PROHIBITED CONDUCT (ANTI-CLONING & ANTI-DERIVATIVE CLAUSE)
+================================================================================
+Without the prior express written consent of Muvixo, you SHALL NOT, directly or
+indirectly:
+  (a) Copy, clone, mirror, republish, upload, host, distribute, sublicense,
+      sell, rent, lease, or transfer the Software or any substantial portion of
+      it in source or binary form (whether commercially or non-commercially);
+  (b) Fork, modify, adapt, translate, rebrand, repackage, or create derivative
+      works based upon the Software for public or private distribution;
+  (c) Remove, obscure, alter, or falsify any copyright, authorship ("Created by
+      Muvixo"), trademark, or legal notices embedded in the Software, its UI,
+      its package identifiers, or its documentation;
+  (d) Publish the Software or any clone, re-skin, or derivative thereof on any
+      app store, repository, website, messaging channel, or distribution
+      platform (including Google Play, GitHub, GitLab, Telegram, or third-party
+      APK mirrors).
+
+================================================================================
+4. TRADEMARK, NAME & BRAND IDENTITY PROTECTION
+================================================================================
+The names "Oryvex", "Oryvex Filter", and "Muvixo", the package identifier
+"com.muvixo.oryvexfilter", and all associated logos, app icons, banners, and
+visual brand assets (collectively, the "Protected Marks") are the exclusive
+trademarks and brand identifiers of Muvixo.
+
+No license or right to use any Protected Marks is granted under this Agreement.
+You are strictly prohibited from using "Oryvex", "Oryvex Filter", "Muvixo", or
+any confusingly similar name, variation, spelling, prefix, suffix, domain,
+package ID, icon, or visual identity in connection with any software, fork,
+repository, product, service, social media account, or promotional material.
+
+================================================================================
+5. ENFORCEMENT, TERMINATION & REMEDIES
+================================================================================
+(a) Automatic Termination: Any breach of Section 2, 3, or 4 immediately and
+    automatically terminates all rights granted to you under this Agreement
+    without notice. Upon termination, you must immediately cease all use and
+    permanently destroy all copies of the Software in your possession.
+(b) Injunctive Relief & Takedowns: Muvixo expressly reserves the right to
+    pursue all available legal, civil, statutory, and equitable remedies
+    against unauthorized copying, cloning, redistribution, or trademark
+    infringement, including immediate DMCA / copyright takedown notices,
+    trademark enforcement filings, platform account suspension requests,
+    injunctive relief, and claims for statutory or actual damages and legal
+    fees to the fullest extent permitted by applicable law.
+
+================================================================================
+6. THIRD-PARTY COMPONENTS
+================================================================================
+Third-party libraries and fonts bundled with the Software remain governed by
+their respective open-source licenses:
+  - Shizuku API (libs/shizuku-*.jar): Apache License 2.0
+    (see app/src/main/assets/Shizuku-LICENSE.txt)
+  - Noto Sans Typography (app/src/main/assets/fonts/NotoSans-*.ttf):
+    SIL Open Font License 1.1 (see app/src/main/assets/OFL.txt)
+
+================================================================================
+7. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+================================================================================
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL MUVIXO
+BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR
+IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+Created by Muvixo — Copyright © 2026 Muvixo. All Rights Reserved.

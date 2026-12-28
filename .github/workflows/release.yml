@@ -1,0 +1,136 @@
+name: Release — Auto Tag, Build & Publish APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync & validate app version vs Git tag
+        id: ver
+        run: |
+          VERSION_NAME=$(awk -F"'" '/versionName /{print $2}' app/build.gradle)
+          VERSION_CODE=$(awk '/versionCode /{print $2}' app/build.gradle)
+          TAG="v${VERSION_NAME}"
+          echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            PUSHED_TAG="${GITHUB_REF#refs/tags/}"
+            if [[ "$PUSHED_TAG" != "$TAG" ]]; then
+              echo "::error::Tag mismatch! Pushed tag '${PUSHED_TAG}' does not match app/build.gradle versionName '${VERSION_NAME}' (expected '${TAG}')."
+              exit 1
+            fi
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "create_tag=false" >> "$GITHUB_OUTPUT"
+          else
+            if git rev-parse "refs/tags/${TAG}" >/dev/null 2>&1; then
+              echo "Tag ${TAG} already exists and matches app/build.gradle. Skipping duplicate release."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              echo "create_tag=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "New version ${TAG} detected in app/build.gradle — will tag & publish release."
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+              echo "create_tag=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Run unit & loopback HTTPS test suite
+        if: steps.ver.outputs.should_release == 'true'
+        run: |
+          curl -fsSL --retry 3 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $RUNNER_TEMP/json.jar" | sha256sum -c -
+          bash tests/run.sh "$RUNNER_TEMP/json.jar"
+
+      - name: Build & sign release APK
+        if: steps.ver.outputs.should_release == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          bash tools/build-apk.sh
+          VERSION="${{ steps.ver.outputs.version }}"
+          OUT_APK="build/standalone/OryvexFilter-${VERSION}.apk"
+          KS="$RUNNER_TEMP/release.jks"
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            KS_PASS="$KEYSTORE_PASS"
+            ALIAS="$KEY_ALIAS"
+            K_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+          else
+            KS_PASS="oryvexfilter2026"
+            ALIAS="oryvex"
+            K_PASS="oryvexfilter2026"
+            keytool -genkeypair -v -keystore "$KS" -storepass "$KS_PASS" -alias "$ALIAS" -keypass "$K_PASS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Oryvex Filter, O=Muvixo"
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$KS" \
+            --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$ALIAS" \
+            --key-pass "pass:$K_PASS" \
+            --out "$OUT_APK" \
+            build/standalone/OryvexFilter-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$OUT_APK"
+          (cd build/standalone && sha256sum "OryvexFilter-${VERSION}.apk" > SHA256SUMS)
+
+      - name: Create synced Git tag
+        if: steps.ver.outputs.should_release == 'true' && steps.ver.outputs.create_tag == 'true'
+        run: |
+          git config user.name "Muvixo Release Bot"
+          git config user.email "release@muvixo.local"
+          git tag -a "${{ steps.ver.outputs.tag }}" -m "Oryvex Filter ${{ steps.ver.outputs.tag }}"
+          git push origin "${{ steps.ver.outputs.tag }}"
+
+      - name: Publish GitHub Release
+        if: steps.ver.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          VERSION="${{ steps.ver.outputs.version }}"
+          CODE="${{ steps.ver.outputs.code }}"
+          NOTES_FILE="$RUNNER_TEMP/release_notes.md"
+          {
+            echo "## Oryvex Filter ${TAG} (Build ${CODE})"
+            echo ""
+            echo "**Created by Muvixo**"
+            echo ""
+            echo "- Dual-stack IPv4 & IPv6 HTTPS reachability diagnostics"
+            echo "- Custom modern glassmorphic UI & modals with bundled Noto Sans English font"
+            echo "- Built-in Root + Shizuku radio cycling engine & customizable target endpoints"
+            echo "- Synced automatically with \`app/build.gradle\` (\`versionName ${VERSION}\`, \`versionCode ${CODE}\`)"
+            echo ""
+            echo "### Verification"
+            echo "Verify the downloaded APK against the attached \`SHA256SUMS\` file."
+          } > "$NOTES_FILE"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "build/standalone/OryvexFilter-${VERSION}.apk" \
+              "build/standalone/SHA256SUMS" --clobber
+          else
+            gh release create "$TAG" \
+              "build/standalone/OryvexFilter-${VERSION}.apk" \
+              "build/standalone/SHA256SUMS" \
+              --title "Oryvex Filter ${TAG}" \
+              --notes-file "$NOTES_FILE"
+          fi
