@@ -27,10 +27,11 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
@@ -45,8 +46,11 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
     val main = Handler(Looper.getMainLooper())
     lateinit var snap: Snapshot
-    private lateinit var root: LinearLayout
+    private lateinit var stage: FrameLayout
+    private lateinit var contentColumn: LinearLayout
     private lateinit var body: LinearLayout
+    private var dock: LinearLayout? = null
+    private var bannerView: TextView? = null
     private var scroll: ScrollView? = null
     private val search = Search(this)
 
@@ -64,35 +68,71 @@ class MainActivity : Activity() {
     private var grouped = false
     private var rows: List<JSONObject> = emptyList()
     private var animateNext = true
+    private var insetTop = 0
+    private var insetBottom = 0
+    private var insetLeft = 0
+    private var insetRight = 0
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         fonts()
         loadTargets()
         snap = Snapshot(this)
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+
+        stage = FrameLayout(this).apply {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setBackgroundColor(BG)
-            setOnApplyWindowInsetsListener { v, insets ->
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xff050811.toInt(), 0xff091326.toInt(), 0xff050811.toInt())
+            )
+            setOnApplyWindowInsetsListener { _, insets ->
                 @Suppress("DEPRECATION")
-                v.setPadding(
-                    dp(16) + insets.systemWindowInsetLeft,
-                    dp(8) + insets.systemWindowInsetTop,
-                    dp(16) + insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
-                )
+                insetLeft = insets.systemWindowInsetLeft
+                @Suppress("DEPRECATION")
+                insetTop = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                insetRight = insets.systemWindowInsetRight
+                @Suppress("DEPRECATION")
+                insetBottom = insets.systemWindowInsetBottom
+                applyInsets()
                 insets
             }
         }
+
+        contentColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+        }
+        stage.addView(
+            contentColumn,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             )
-        setContentView(root)
+        setContentView(stage)
         draw(animate = true)
+    }
+
+    private fun applyInsets() {
+        contentColumn.setPadding(
+            dp(16) + insetLeft,
+            dp(10) + insetTop,
+            dp(16) + insetRight,
+            0
+        )
+        dock?.let { d ->
+            val lp = d.layoutParams as FrameLayout.LayoutParams
+            lp.setMargins(dp(16) + insetLeft, 0, dp(16) + insetRight, dp(12) + insetBottom)
+            d.layoutParams = lp
+        }
     }
 
     private fun loadTargets() {
@@ -114,15 +154,22 @@ class MainActivity : Activity() {
         cornerRadius = dp(radius).toFloat()
     }
 
+    private fun glassCard(radius: Int = 22, accentStroke: Int = 0x2638bdf8): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xff111c33.toInt(), 0xff0c1426.toInt())
+        ).apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(maxOf(1, dp(1)), accentStroke)
+        }
+
     fun box(parent: LinearLayout, row: Boolean, color: Int, pad: Int): LinearLayout {
         val v = LinearLayout(this).apply {
             orientation = if (row) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
             if (color != 0) {
-                val frame = shape(color, 18)
-                if (color == CARD) frame.setStroke(maxOf(1, dp(1)), 0xff1e293b.toInt())
-                background = frame
+                background = if (color == CARD) glassCard(22) else shape(color, 16)
             }
         }
         val lp = LinearLayout.LayoutParams(-1, -2).apply {
@@ -132,7 +179,18 @@ class MainActivity : Activity() {
         return v
     }
 
-    private fun card(): LinearLayout = box(body, false, CARD, 16)
+    private fun card(stroke: Int = 0x2638bdf8): LinearLayout =
+        box(body, false, CARD, 16).apply {
+            background = glassCard(22, stroke)
+        }
+
+    private fun sectionLabel(parent: LinearLayout, text: String) {
+        val t = txt(parent, text.uppercase(Locale.US), 11, BLUE, true).apply {
+            letterSpacing = 0.12f
+            setPadding(dp(4), dp(14), 0, dp(2))
+        }
+        (t.layoutParams as LinearLayout.LayoutParams).topMargin = dp(4)
+    }
 
     fun txt(p: LinearLayout, s: String, size: Int, color: Int, bold: Boolean): TextView {
         val t = TextView(this).apply {
@@ -141,8 +199,8 @@ class MainActivity : Activity() {
             setTextColor(color)
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             textDirection = View.TEXT_DIRECTION_LTR
-            setPadding(0, dp(4), 0, dp(4))
-            setLineSpacing(dp(2).toFloat(), 1.05f)
+            setPadding(0, dp(3), 0, dp(3))
+            setLineSpacing(dp(2).toFloat(), 1.06f)
             typeface = if (bold) strong else regular
         }
         p.addView(t, LinearLayout.LayoutParams(-1, -2))
@@ -154,24 +212,27 @@ class MainActivity : Activity() {
     }
 
     fun btn(p: LinearLayout, title: String, color: Int, run: () -> Unit): TextView {
-        val t = txt(p, title, 14, if (color == MINT) BG else INK, true).apply {
+        val isPrimary = color == MINT
+        val t = txt(p, title, 14, if (isPrimary) 0xff04101f.toInt() else INK, true).apply {
             gravity = Gravity.CENTER
             minHeight = dp(48)
-            background = if (color == MINT) {
-                GradientDrawable(
+            background = when {
+                isPrimary -> GradientDrawable(
                     GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(0xff22d3ee.toInt(), 0xff38bdf8.toInt())
-                ).apply { cornerRadius = dp(14).toFloat() }
-            } else {
-                shape(color, 14)
+                    intArrayOf(0xff22d3ee.toInt(), 0xff38bdf8.toInt(), 0xff6366f1.toInt())
+                ).apply { cornerRadius = dp(16).toFloat() }
+                color == 0 -> shape(0, 14)
+                else -> shape(color, 16).apply {
+                    setStroke(maxOf(1, dp(1)), 0x2a94a3b8)
+                }
             }
-            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
             isFocusable = true
         }
         tap(t, run)
         val row = p.orientation == LinearLayout.HORIZONTAL
         val lp = LinearLayout.LayoutParams(if (row) 0 else -1, -2, if (row) 1f else 0f).apply {
-            if (row && p.childCount > 1) marginStart = dp(6)
+            if (row && p.childCount > 1) marginStart = dp(8)
             if (!row) topMargin = dp(10)
         }
         t.layoutParams = lp
@@ -183,11 +244,45 @@ class MainActivity : Activity() {
     }
 
     private fun title(p: LinearLayout, s: String) {
-        txt(p, s, 17, INK, true)
+        txt(p, s, 16, INK, true)
     }
 
+    /** Sleek in-app floating glass toast pill at top of screen. */
     fun toast(s: String) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+        main.post {
+            bannerView?.let { stage.removeView(it) }
+            val tv = TextView(this).apply {
+                text = s
+                textSize = 13f
+                setTextColor(INK)
+                typeface = strong
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(11), dp(18), dp(11))
+                elevation = dp(24).toFloat()
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(0xf0132240.toInt(), 0xf0111d36.toInt())
+                ).apply {
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(maxOf(1, dp(1)), 0x6622d3ee)
+                }
+            }
+            val lp = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            ).apply {
+                setMargins(dp(20), dp(16) + insetTop, dp(20), 0)
+            }
+            bannerView = tv
+            stage.addView(tv, lp)
+            Anim.bannerShow(tv, resources.displayMetrics.density) {
+                if (bannerView === tv) {
+                    stage.removeView(tv)
+                    bannerView = null
+                }
+            }
+        }
     }
 
     private fun fonts() {
@@ -206,18 +301,34 @@ class MainActivity : Activity() {
         v.foreground = RippleDrawable(
             ColorStateList.valueOf(0x3322d3ee),
             null,
-            shape(Color.WHITE, 14)
+            shape(Color.WHITE, 16)
         )
         Anim.pressScale(v)
     }
 
     private fun rule(p: LinearLayout) {
-        val d = View(this).apply { setBackgroundColor(0x28334155) }
-        p.addView(d, -1, maxOf(1, dp(1)))
+        val d = View(this).apply { setBackgroundColor(0x1f94a3b8) }
+        val lp = LinearLayout.LayoutParams(-1, maxOf(1, dp(1))).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(4)
+        }
+        p.addView(d, lp)
     }
 
     fun fixed(t: TextView) {
         t.layoutParams = LinearLayout.LayoutParams(-2, -2)
+    }
+
+    private fun pill(parent: LinearLayout, text: String, fg: Int, bg: Int, stroke: Int = 0): TextView {
+        val t = txt(parent, text, 11, fg, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            background = shape(bg, 14).apply {
+                if (stroke != 0) setStroke(maxOf(1, dp(1)), stroke)
+            }
+        }
+        fixed(t)
+        return t
     }
 
     private val refresh = Runnable { draw(animate = false) }
@@ -341,21 +452,62 @@ class MainActivity : Activity() {
         draw(animate = changed)
     }
 
-    private fun nav() {
-        rule(root)
-        val bar = box(root, true, 0, 0)
+    /** Floating Neo-Glassmorphic bottom dock navigation bar. */
+    private fun buildFloatingDock(animateActive: Boolean) {
+        dock?.let { stage.removeView(it) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            elevation = dp(20).toFloat()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xeb121e38.toInt(), 0xf2091124.toInt())
+            ).apply {
+                cornerRadius = dp(28).toFloat()
+                setStroke(maxOf(1, dp(1)), 0x4438bdf8)
+            }
+        }
+
         val names = arrayOf("Home", "History", "Settings", "About")
         val icons = intArrayOf(0, 1, 3, 13)
         for (i in 0 until 4) {
             val active = i == page
             val col = if (active) MINT else DIM
-            val v = box(bar, false, if (active) 0xff11253a.toInt() else 0, 6)
-            weighted(v)
-            v.gravity = Gravity.CENTER
-            v.addView(Art.Icon(this, icons[i], col), dp(22), dp(22))
-            txt(v, names[i], 12, col, true).gravity = Gravity.CENTER
-            tap(v) { go(i) }
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(7), dp(6), dp(7))
+                if (active) {
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(0x2822d3ee, 0x226366f1)
+                    ).apply {
+                        cornerRadius = dp(22).toFloat()
+                        setStroke(maxOf(1, dp(1)), 0x5522d3ee)
+                    }
+                }
+            }
+            tab.addView(Art.Icon(this, icons[i], col), dp(21), dp(21))
+            val lbl = txt(tab, names[i], 11, col, active).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(2), 0, 0)
+            }
+            fixed(lbl)
+            bar.addView(tab, LinearLayout.LayoutParams(0, -2, 1f))
+            if (active && animateActive) Anim.popIn(tab)
+            tap(tab) { go(i) }
         }
+
+        val lp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM
+        ).apply {
+            setMargins(dp(16) + insetLeft, 0, dp(16) + insetRight, dp(12) + insetBottom)
+        }
+        dock = bar
+        stage.addView(bar, lp)
     }
 
     private fun stamp(r: JSONObject): String =
@@ -369,13 +521,22 @@ class MainActivity : Activity() {
     private fun data(ip: Int): List<JSONObject> =
         rows.filter { it.optBoolean("dual") || it.optInt("family", ip) == ip }
 
+    private fun engineTag(): Pair<String, Int> = when {
+        RootRadio.available() -> "Root su" to MINT
+        search.shizukuAllowed() -> "Shizuku" to MINT
+        search.shizukuRunning() -> "Shizuku ?" to AMBER
+        else -> "Manual" to DIM
+    }
+
     private fun plot() {
         val ip = Monitor.family
         val a = data(ip)
         val c = card()
-        title(c, "Reachability Trend  ·  IPv$ip")
+        val head = box(c, true, 0, 0)
+        weighted(titleView(head, "Reachability Trend"))
+        pill(head, "IPv$ip", BLUE, 0x226366f1, 0x44818cf8)
         if (a.isEmpty()) {
-            hint(c, "Results will appear here after your first probe.")
+            hint(c, "Trend waveform appears after your first probe.")
             return
         }
         val note = txt(
@@ -383,7 +544,7 @@ class MainActivity : Activity() {
             "${result(a[0], ip)}   ·   ${stamp(a[0])}",
             13,
             shade(Analysis.score(a[0], ip)),
-            false
+            true
         )
         c.addView(
             Art.Trace(this, a, ip) { i ->
@@ -392,10 +553,12 @@ class MainActivity : Activity() {
                 note.setTextColor(shade(Analysis.score(r, ip)))
             },
             -1,
-            dp(88)
+            dp(92)
         )
-        hint(c, "Newest probe is on the right. Drag or tap any point to inspect.")
+        hint(c, "Drag or tap along the timeline to inspect any probe.")
     }
+
+    private fun titleView(parent: LinearLayout, s: String): TextView = txt(parent, s, 16, INK, true)
 
     @Suppress("DEPRECATION")
     private fun startExport(full: Boolean) {
@@ -416,12 +579,45 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun segmented(parent: LinearLayout, options: Array<String>, activeIndex: Int, onPick: (Int) -> Unit) {
+        val track = box(parent, true, 0xff080f1f.toInt(), 4).apply {
+            background = shape(0xff080f1f.toInt(), 16).apply {
+                setStroke(maxOf(1, dp(1)), 0x2238bdf8)
+            }
+        }
+        for (i in options.indices) {
+            val active = i == activeIndex
+            val item = txt(track, options[i], 13, if (active) MINT else DIM, true).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(38)
+                background = if (active) {
+                    GradientDrawable(
+                        GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(0x3022d3ee, 0x246366f1)
+                    ).apply {
+                        cornerRadius = dp(12).toFloat()
+                        setStroke(maxOf(1, dp(1)), 0x5522d3ee)
+                    }
+                } else {
+                    null
+                }
+            }
+            weighted(item)
+            tap(item) { onPick(i) }
+        }
+    }
+
     private fun history() {
         val head = box(body, true, 0, 0)
-        weighted(txt(head, "History", 20, INK, true))
-        val exp = txt(head, "Export JSON  ›", 14, MINT, true)
-        fixed(exp)
-        exp.minHeight = dp(44)
+        val left = box(head, false, 0, 0)
+        weighted(left)
+        txt(left, "Probe History", 21, INK, true)
+        val spans = Analysis.spans(rows, filter)
+        hint(left, "${num(rows.size)} probes · ${num(spans.size)} sessions")
+
+        val exp = pill(head, "Export JSON  ›", MINT, 0x2022d3ee, 0x5522d3ee).apply {
+            minHeight = dp(36)
+        }
         tap(exp) {
             Ui.menu(
                 this,
@@ -435,24 +631,15 @@ class MainActivity : Activity() {
             ) { i -> startExport(i == 1) }
         }
 
-        val spans = Analysis.spans(rows, filter)
-        hint(body, "${num(rows.size)} probes recorded across ${num(spans.size)} sessions")
-
-        val tabs = box(body, true, CARD, 4)
-        for (g in booleanArrayOf(false, true)) {
-            btn(tabs, if (g) "Sessions" else "Probes", if (grouped == g) SUB else 0) {
-                grouped = g
-                limit = 20
-                draw(animate = true)
-            }.setTextColor(if (grouped == g) MINT else DIM)
+        segmented(body, arrayOf("Probes", "Sessions"), if (grouped) 1 else 0) { idx ->
+            grouped = idx == 1
+            limit = 20
+            draw(animate = true)
         }
 
-        val f = box(body, true, CARD, 4)
-        for (ip in intArrayOf(4, 6)) {
-            btn(f, "IPv$ip", if (ip == filter) SUB else 0) {
-                filter = ip
-                draw(animate = false)
-            }.setTextColor(if (ip == filter) MINT else DIM)
+        segmented(body, arrayOf("IPv4", "IPv6"), if (filter == 6) 1 else 0) { idx ->
+            filter = if (idx == 1) 6 else 4
+            draw(animate = false)
         }
 
         val a = data(filter)
@@ -468,8 +655,9 @@ class MainActivity : Activity() {
             }
         }
 
+        // Bento KPI Summary Card
         val summary = card()
-        title(summary, "Summary")
+        title(summary, "Performance Overview")
         val stats = box(summary, true, 0, 0)
         val labels = arrayOf("Total Probes", "Full Match", "Success Rate")
         val vals = arrayOf(
@@ -478,19 +666,30 @@ class MainActivity : Activity() {
             if (valid == 0) "—" else "${num((100f * ok / valid).roundToInt())}%"
         )
         for (i in 0 until 3) {
-            val v = box(stats, false, 0, 0)
-            weighted(v)
-            txt(v, vals[i], 22, if (i == 0) INK else MINT, true).gravity = Gravity.CENTER
-            txt(v, labels[i], 12, DIM, false).gravity = Gravity.CENTER
+            val tile = box(stats, false, 0xff0a1326.toInt(), 10).apply {
+                background = shape(0xff0a1326.toInt(), 14).apply {
+                    setStroke(maxOf(1, dp(1)), 0x1f38bdf8)
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (i > 0) marginStart = dp(6)
+                topMargin = dp(6)
+            }
+            tile.layoutParams = lp
+            txt(tile, vals[i], 20, if (i == 0) INK else MINT, true).gravity = Gravity.CENTER
+            txt(tile, labels[i], 11, DIM, false).gravity = Gravity.CENTER
         }
         rule(summary)
-        txt(summary, "Last Unfiltered Match", 14, INK, true)
-        txt(
-            summary,
-            if (last == null) "None recorded yet" else "${last.optString("operator")}  ·  ${stamp(last)}",
-            13,
-            if (last == null) DIM else MINT,
-            false
+        val lastRow = box(summary, true, 0, 0)
+        weighted(txt(lastRow, "Last Unfiltered Match", 13, DIM, false))
+        fixed(
+            txt(
+                lastRow,
+                if (last == null) "None yet" else "${last.optString("operator")} · ${stamp(last).substring(11)}",
+                12,
+                if (last == null) DIM else MINT,
+                true
+            )
         )
 
         val prefixes = Analysis.groups(a, "prefix", filter)
@@ -504,26 +703,20 @@ class MainActivity : Activity() {
                 val row = box(px, true, 0, 2)
                 weighted(txt(row, g.name, 13, INK, true))
                 val pct = (100f * g.full / g.valid()).roundToInt()
-                fixed(
-                    txt(
-                        row,
-                        "${num(g.full)}/${num(g.valid())} (${num(pct)}%)",
-                        12,
-                        if (pct > 0) MINT else DIM,
-                        true
-                    )
+                pill(
+                    row,
+                    "${num(g.full)}/${num(g.valid())} · ${num(pct)}%",
+                    if (pct > 0) MINT else DIM,
+                    if (pct > 0) 0x2022d3ee else 0x1894a3b8
                 )
                 if (++shown >= 4) break
             }
             if (shown == 0) hint(px, "No valid prefix observations yet.")
         }
 
-        val select = box(body, true, 0, 0)
-        for (v in booleanArrayOf(false, true)) {
-            btn(select, if (v) "Matches Only" else "All Probes", if (successOnly == v) SUB else 0) {
-                successOnly = v
-                draw(animate = false)
-            }.setTextColor(if (successOnly == v) MINT else DIM)
+        segmented(body, arrayOf("All Probes", "Matches Only"), if (successOnly) 1 else 0) { idx ->
+            successOnly = idx == 1
+            draw(animate = false)
         }
 
         var count = 0
@@ -606,7 +799,7 @@ class MainActivity : Activity() {
     }
 
     private fun testCard(parent: LinearLayout, r: JSONObject, prev: JSONObject?) {
-        val c = box(parent, false, CARD, 13)
+        val c = box(parent, false, CARD, 14)
         val l = box(c, true, 0, 0)
         weighted(txt(l, network(r), 15, INK, true))
         fixed(txt(l, stamp(r), 11, DIM, false))
@@ -615,12 +808,14 @@ class MainActivity : Activity() {
         for (f in intArrayOf(4, 6)) {
             val score = Analysis.score(r, f)
             val color = shade(score)
-            val t = txt(badges, "IPv$f  ·  ${result(r, f)}", 13, color, true)
+            val t = txt(badges, "IPv$f  ·  ${result(r, f)}", 12, color, true)
             weighted(t)
             t.gravity = Gravity.CENTER
             t.minHeight = dp(34)
-            t.background = shape(0x18000000 or (color and 0xffffff), 10)
-            (t.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4)
+            t.background = shape(0x1a000000 or (color and 0xffffff), 12).apply {
+                setStroke(maxOf(1, dp(1)), 0x33000000 or (color and 0xffffff))
+            }
+            (t.layoutParams as LinearLayout.LayoutParams).marginEnd = if (f == 4) dp(6) else 0
         }
 
         val foot = box(c, true, 0, 0)
@@ -775,7 +970,7 @@ class MainActivity : Activity() {
         val selected = opts.indexOf(v).coerceAtLeast(0)
         val line = box(c, true, 0, 4).apply { minimumHeight = dp(50) }
         weighted(txt(line, name, 14, INK, false))
-        fixed(txt(line, labels[selected], 13, MINT, true))
+        pill(line, labels[selected], MINT, 0x1e22d3ee, 0x4422d3ee)
         tap(line) {
             Ui.picker(this, name, labels, selected) { i ->
                 prefs.edit().putInt(key, opts[i]).apply()
@@ -784,15 +979,37 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Modern native pill toggle switch with sliding glowing thumb knob. */
     private fun toggleRow(c: LinearLayout, key: String, label: String, def: Int) {
         val prefs = getSharedPreferences("timing", 0)
         val on = prefs.getInt(key, def) == 1
         val line = box(c, true, 0, 4).apply { minimumHeight = dp(50) }
         weighted(txt(line, label, 14, INK, false))
-        val pill = txt(line, if (on) "ON" else "OFF", 12, if (on) BG else DIM, true)
-        fixed(pill)
-        pill.setPadding(dp(12), dp(5), dp(12), dp(5))
-        pill.background = shape(if (on) MINT else SUB, 12)
+
+        val track = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (on) intArrayOf(0xff22d3ee.toInt(), 0xff6366f1.toInt())
+                else intArrayOf(0xff1b2742.toInt(), 0xff1b2742.toInt())
+            ).apply {
+                cornerRadius = dp(15).toFloat()
+                setStroke(maxOf(1, dp(1)), if (on) 0x6622d3ee else 0x3394a3b8)
+            }
+        }
+        val thumb = View(this).apply {
+            background = shape(if (on) 0xffffffff.toInt() else 0xff94a3b8.toInt(), 11)
+            elevation = dp(4).toFloat()
+        }
+        val thumbLp = FrameLayout.LayoutParams(
+            dp(20),
+            dp(20),
+            (if (on) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
+        ).apply {
+            setMargins(dp(4), 0, dp(4), 0)
+        }
+        track.addView(thumb, thumbLp)
+        line.addView(track, LinearLayout.LayoutParams(dp(48), dp(28)))
+
         tap(line) {
             prefs.edit().putInt(key, if (on) 0 else 1).apply()
             draw(animate = false)
@@ -802,9 +1019,8 @@ class MainActivity : Activity() {
     private fun settings() {
         val prefs = getSharedPreferences("timing", 0)
 
-        // 1. Probe Engine & Timing
+        sectionLabel(body, "Probe Engine & Targets")
         val c = card()
-        title(c, "Probe Engine & Timing")
         choice(c, "timeout", "Probe Timeout", 4800, 3000, 4800, 6500, 9000)
         rule(c)
         choice(c, "pause", "Retry Interval", 1500, 1000, 1500, 2500, 5000, 10000)
@@ -816,7 +1032,7 @@ class MainActivity : Activity() {
         val tLabels = arrayOf("Any Target (1/3)", "At Least 2 Targets (2/3)", "All 3 Targets (3/3)")
         val tRow = box(c, true, 0, 4).apply { minimumHeight = dp(50) }
         weighted(txt(tRow, "Auto-Stop Match Threshold", 14, INK, false))
-        fixed(txt(tRow, "$thresh / 3", 13, MINT, true))
+        pill(tRow, "$thresh / 3", MINT, 0x1e22d3ee, 0x4422d3ee)
         tap(tRow) {
             Ui.picker(this, "Auto-Stop Threshold", tLabels, (thresh - 1).coerceIn(0, 2)) { i ->
                 prefs.edit().putInt("threshold", i + 1).apply()
@@ -867,38 +1083,34 @@ class MainActivity : Activity() {
             }
         }
 
-        // 2. Radio & Privilege Engine
+        sectionLabel(body, "Radio & Privilege Engine")
         val radio = card()
-        title(radio, "Radio & Privilege Engine")
         val statusBadge = when {
             RootRadio.available() -> "Built-in Root (su) Ready"
             search.shizukuAllowed() -> "Shizuku Authorized & Running"
             search.shizukuRunning() -> "Shizuku Running (Needs Approval)"
             else -> "Manual Mode Only"
         }
-        txt(
-            radio,
-            "Status: $statusBadge",
-            13,
-            if (RootRadio.available() || search.shizukuAllowed()) MINT else AMBER,
-            true
-        )
+        val ready = RootRadio.available() || search.shizukuAllowed()
+        val stRow = box(radio, true, 0, 2)
+        weighted(txt(stRow, "Privilege Status", 13, DIM, false))
+        pill(stRow, statusBadge, if (ready) MINT else AMBER, if (ready) 0x1e22d3ee else 0x22fbbf24)
+        rule(radio)
+
         val backend = prefs.getInt("backend", 0)
         val bLabels = arrayOf("Auto (Root → Shizuku)", "Prefer Built-in Root (su)", "Prefer Shizuku")
         val bRow = box(radio, true, 0, 4).apply { minimumHeight = dp(50) }
         weighted(txt(bRow, "Airplane Mode Backend", 14, INK, false))
-        fixed(
-            txt(
-                bRow,
-                when (backend) {
-                    0 -> "Auto"
-                    1 -> "Root"
-                    else -> "Shizuku"
-                },
-                13,
-                BLUE,
-                true
-            )
+        pill(
+            bRow,
+            when (backend) {
+                0 -> "Auto"
+                1 -> "Root"
+                else -> "Shizuku"
+            },
+            BLUE,
+            0x226366f1,
+            0x44818cf8
         )
         tap(bRow) {
             Ui.picker(this, "Radio Backend", bLabels, backend) { i ->
@@ -909,9 +1121,8 @@ class MainActivity : Activity() {
         rule(radio)
         toggleRow(radio, "callGuard", "Call Safety Guard (Skip During Calls)", 1)
 
-        // 3. Alerts & Feedback
+        sectionLabel(body, "Alerts & Automation")
         val sound = card()
-        title(sound, "Alerts & Notifications")
         toggleRow(sound, "autoCopy", "Auto-Copy Clean IP on Match", 0)
         rule(sound)
         val sActs = box(sound, true, 0, 0)
@@ -938,9 +1149,8 @@ class MainActivity : Activity() {
             startActivity(i)
         }
 
-        // 4. Privacy & Data
+        sectionLabel(body, "Privacy & Local Storage")
         val db = card()
-        title(db, "Privacy & Local Storage")
         toggleRow(db, "publicIp", "Public IP Recording (ipify)", 1)
         hint(db, "Up to 500 recent probes are stored locally on-device in SQLite.")
         btn(db, "Reset All Settings to Default", SUB) {
@@ -980,27 +1190,63 @@ class MainActivity : Activity() {
     }
 
     private fun draw(animate: Boolean) {
-        if (!::root.isInitialized) return
+        if (!::contentColumn.isInitialized) return
         val offset = scroll?.scrollY ?: 0
-        root.removeAllViews()
+        contentColumn.removeAllViews()
 
-        val header = box(root, true, 0, 0)
-        header.addView(Art.Icon(this, 4, INK), dp(34), dp(34))
-        weighted(txt(header, "  Oryvex Filter", 21, INK, true))
-        val help = txt(header, "Guide", 14, MINT, true).apply {
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = shape(0xff11253a.toInt(), 12)
-            minHeight = dp(38)
+        // Modern Top App Bar
+        val header = box(contentColumn, true, 0, 0).apply {
+            setPadding(0, dp(2), 0, dp(10))
+        }
+        val logoBox = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0x3022d3ee, 0x266366f1)
+            ).apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(maxOf(1, dp(1)), 0x5522d3ee)
+            }
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+        }
+        logoBox.addView(Art.Icon(this, 4, MINT), dp(22), dp(22))
+        header.addView(logoBox, LinearLayout.LayoutParams(dp(38), dp(38)))
+
+        val brandCol = box(header, false, 0, 0).apply {
+            setPadding(dp(10), 0, 0, 0)
+        }
+        weighted(brandCol)
+        txt(brandCol, "Oryvex Filter", 18, INK, true).setPadding(0, 0, 0, 0)
+        txt(brandCol, "by Muvixo  ·  v1.2", 11, DIM, false).setPadding(0, 0, 0, 0)
+
+        val (engLabel, engCol) = engineTag()
+        val engPill = pill(header, "● $engLabel", engCol, 0x1a000000 or (engCol and 0xffffff), 0x44000000 or (engCol and 0xffffff))
+        (engPill.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(8)
+
+        val help = txt(header, "?", 15, MINT, true).apply {
+            gravity = Gravity.CENTER
+            minWidth = dp(36)
+            minHeight = dp(36)
+            background = shape(0xff13203b.toInt(), 18).apply {
+                setStroke(maxOf(1, dp(1)), 0x4438bdf8)
+            }
         }
         fixed(help)
         tap(help) { helpPage() }
 
-        val curScroll = ScrollView(this).apply { overScrollMode = View.OVER_SCROLL_NEVER }
+        val curScroll = ScrollView(this).apply {
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+        }
         scroll = curScroll
-        root.addView(curScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        contentColumn.addView(curScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            // Generous bottom clearance so content glides smoothly behind the floating dock
+            setPadding(0, dp(2), 0, dp(104) + insetBottom)
+        }
         curScroll.addView(body)
-        nav()
+        buildFloatingDock(animateActive = animate)
         curScroll.post { curScroll.scrollTo(0, offset) }
 
         if (Monitor.storageError) hint(body, "Unable to read or write local history.")
@@ -1025,20 +1271,37 @@ class MainActivity : Activity() {
         val same = Monitor.row != null && issue.isEmpty() && Monitor.link == snap.fingerprint(n)
         val score = if (same) Analysis.score(Monitor.row!!, Monitor.family) else -1
 
-        val hero = box(body, true, 0, 12).apply { background = Art.Sky() }
-        val words = box(hero, false, 0, 4)
+        // 1. Hero Glassmorphic Telemetry Card
+        val heroStroke = when {
+            live -> 0x7722d3ee
+            same && score == 3 -> 0x8822d3ee.toInt()
+            same && score == 0 -> 0x66fb7185
+            else -> 0x386366f1
+        }
+        val hero = box(body, true, 0, 16).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xff142544.toInt(), 0xff0d172d.toInt(), 0xff091124.toInt())
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(maxOf(1, dp(1)), heroStroke)
+            }
+            elevation = dp(10).toFloat()
+        }
+        val words = box(hero, false, 0, 2)
         weighted(words)
 
         val statusMeta = box(words, true, 0, 0)
         if (live) {
             statusMeta.addView(Art.PulseDot(this, MINT), dp(16), dp(16))
         }
-        txt(
+        pill(
             statusMeta,
-            "${if (live) " " else ""}IPv${Monitor.family}  ·  ${num(Monitor.tries)} attempts",
-            12,
-            BLUE,
-            true
+            if (live) "LIVE  ·  IPv${Monitor.family}  ·  #${num(Monitor.tries)}"
+            else "IPv${Monitor.family}  ·  ${num(Monitor.tries)} attempts",
+            if (live) MINT else BLUE,
+            if (live) 0x2622d3ee else 0x226366f1,
+            if (live) 0x5522d3ee else 0x33818cf8
         )
 
         val heroHeadline = when {
@@ -1048,9 +1311,11 @@ class MainActivity : Activity() {
                 score < 0 -> "Inconclusive"
                 else -> "${num(score)} / 3 Targets"
             }
-            else -> "Ready to Probe"
+            else -> "Ready"
         }
-        txt(words, heroHeadline, 19, if (live || !same) INK else shade(score), true)
+        txt(words, heroHeadline, 24, if (live || !same) INK else shade(score), true).apply {
+            setPadding(0, dp(6), 0, dp(2))
+        }
 
         var networkName = "No Network"
         val cap = snap.cm.getNetworkCapabilities(n)
@@ -1077,24 +1342,85 @@ class MainActivity : Activity() {
         } else {
             txt(
                 words,
-                SimpleDateFormat("yyyy-MM-dd  HH:mm:ss", Locale.US).format(Date(Monitor.tested)),
+                SimpleDateFormat("HH:mm:ss  ·  yyyy-MM-dd", Locale.US).format(Date(Monitor.tested)),
                 12,
                 DIM,
                 false
             )
         }
 
-        val size = dp(if (resources.configuration.screenWidthDp < 355) 104 else 136)
+        val size = dp(if (resources.configuration.screenWidthDp < 355) 108 else 138)
         hero.addView(Art.Earth(this, live, score), size, size)
 
-        if (issue.isNotEmpty() && !live) txt(body, issue, 13, AMBER, false)
+        if (issue.isNotEmpty() && !live) {
+            val warn = box(body, true, 0xff2b1f0d.toInt(), 12).apply {
+                background = shape(0x28fbbf24, 16).apply {
+                    setStroke(maxOf(1, dp(1)), 0x55fbbf24)
+                }
+            }
+            txt(warn, "⚠  $issue", 12, AMBER, true)
+        }
 
+        // 2. Quick-Stat Bento Telemetry Row
+        val latestIp = if (same) Monitor.row?.optString("ip${Monitor.family}").orEmpty() else ""
+        val aData = data(Monitor.family)
+        var validCnt = 0
+        var matchCnt = 0
+        for (r in aData) {
+            val sc = Analysis.score(r, Monitor.family)
+            if (sc >= 0) validCnt++
+            if (sc == 3) matchCnt++
+        }
+        val rateText = if (validCnt == 0) "—" else "${num((100f * matchCnt / validCnt).roundToInt())}%"
+        val (engName, engColor) = engineTag()
+
+        val bento = box(body, true, 0, 0)
+        (bento.layoutParams as LinearLayout.LayoutParams).topMargin = dp(10)
+
+        fun bentoTile(label: String, value: String, valueColor: Int, first: Boolean, onClick: (() -> Unit)? = null) {
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = glassCard(18, 0x2238bdf8)
+            }
+            val lp = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (!first) marginStart = dp(8)
+            }
+            bento.addView(tile, lp)
+            txt(tile, label.uppercase(Locale.US), 10, DIM, true).apply {
+                letterSpacing = 0.08f
+                setPadding(0, 0, 0, dp(2))
+            }
+            txt(tile, value, 13, valueColor, true).apply {
+                isSingleLine = true
+                setPadding(0, 0, 0, 0)
+            }
+            if (onClick != null) tap(tile, onClick)
+        }
+
+        bentoTile(
+            "Active IP",
+            latestIp.ifEmpty { "Tap Probe" },
+            if (latestIp.isNotEmpty()) MINT else DIM,
+            true,
+            if (latestIp.isNotEmpty()) ({ copyText(latestIp) }) else null
+        )
+        bentoTile("Engine", engName, engColor, false) { go(2) }
+        bentoTile("Match Rate", rateText, if (matchCnt > 0) MINT else INK, false) { go(1) }
+
+        // 3. Primary Action Controls
         if (live) {
             btn(body, "Stop Monitoring", 0xff3b1526.toInt()) {
                 if (Monitor.live === m && m!!.active) m.finish("Monitoring stopped", false)
-            }.setTextColor(ROSE)
+            }.apply {
+                setTextColor(ROSE)
+                background = shape(0xff3b1526.toInt(), 18).apply {
+                    setStroke(maxOf(1, dp(1)), 0x66fb7185)
+                }
+            }
         } else {
             val actions = box(body, true, 0, 0)
+            (actions.layoutParams as LinearLayout.LayoutParams).topMargin = dp(10)
             btn(actions, "Run Probe", MINT) { runTest(false, true, false) }
             btn(actions, "Auto Monitor", SUB) {
                 Ui.menu(
@@ -1117,10 +1443,11 @@ class MainActivity : Activity() {
             }
         }
 
+        // 4. Target Reachability Matrix Card
         val head = box(body, true, 0, 0)
+        (head.layoutParams as LinearLayout.LayoutParams).topMargin = dp(12)
         weighted(txt(head, "Target Reachability", 16, INK, true))
-        val detail = txt(head, "Details  ›", 13, MINT, true).apply { minHeight = dp(42) }
-        fixed(detail)
+        val detail = pill(head, "Snapshot  ›", MINT, 0x1e22d3ee, 0x4422d3ee)
         tap(detail) {
             if (!same) {
                 toast("Run a probe first.")
@@ -1145,60 +1472,87 @@ class MainActivity : Activity() {
             }
         }
 
-        val list = box(body, false, CARD, 10)
-        val pick = box(list, true, 0, 0)
-        weighted(txt(pick, "Endpoint", 12, DIM, true))
-        for (ip in intArrayOf(4, 6)) {
-            btn(pick, "IPv$ip", if (ip == Monitor.family) 0xff11253a.toInt() else 0) {
-                if (Monitor.live != null) {
-                    toast("Wait for the current probe to finish.")
-                    return@btn
-                }
-                Monitor.family = ip
-                draw(animate = false)
-            }.setTextColor(if (ip == Monitor.family) MINT else DIM)
+        val list = card()
+        segmented(list, arrayOf("IPv4 Priority", "IPv6 Priority"), if (Monitor.family == 6) 1 else 0) { idx ->
+            if (Monitor.live != null) {
+                toast("Wait for the current probe to finish.")
+                return@segmented
+            }
+            Monitor.family = if (idx == 1) 6 else 4
+            draw(animate = false)
         }
 
         for (i in 2..4) {
-            if (i > 2) rule(list)
-            val line = box(list, true, 0, 2)
-            val label = box(line, true, 0, 0)
-            weighted(label)
-            label.addView(Art.Icon(this, i + 5, INK), dp(20), dp(20))
-            weighted(txt(label, "  ${Analysis.LABEL[i]}", 13, INK, true))
+            rule(list)
+            val line = box(list, true, 0, 4)
+            val iconWrap = FrameLayout(this).apply {
+                background = shape(0xff15223e.toInt(), 12).apply {
+                    setStroke(maxOf(1, dp(1)), 0x2238bdf8)
+                }
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+            }
+            iconWrap.addView(Art.Icon(this, i + 5, INK), dp(18), dp(18))
+            line.addView(iconWrap, LinearLayout.LayoutParams(dp(34), dp(34)))
+
+            val nameCol = box(line, false, 0, 0).apply {
+                setPadding(dp(10), 0, dp(6), 0)
+            }
+            weighted(nameCol)
+            txt(nameCol, Analysis.LABEL[i], 14, INK, true).setPadding(0, 0, 0, 0)
+            txt(nameCol, Analysis.HOSTS[i], 11, DIM, false).setPadding(0, 0, 0, 0)
+
             for (f in intArrayOf(4, 6)) {
                 val q = if (same) Monitor.row?.optJSONObject("p$f$i") else null
-                val cell = txt(
+                val ok = Analysis.ok(q)
+                val col = when {
+                    q == null -> DIM
+                    ok -> MINT
+                    else -> ROSE
+                }
+                val msStr = if (ok && q != null && q.has("elapsed")) "${q.optLong("elapsed")}ms" else ""
+                val textLabel = when {
+                    q == null -> "v$f —"
+                    ok -> "v$f ✓${if (msStr.isNotEmpty()) " $msStr" else ""}"
+                    else -> "v$f ✕"
+                }
+                val chip = pill(
                     line,
-                    when {
-                        q == null -> "—"
-                        Analysis.ok(q) -> "Reachable"
-                        else -> "Blocked"
-                    },
-                    13,
-                    when {
-                        q == null -> DIM
-                        Analysis.ok(q) -> MINT
-                        else -> ROSE
-                    },
-                    true
+                    textLabel,
+                    col,
+                    0x1c000000 or (col and 0xffffff),
+                    0x38000000 or (col and 0xffffff)
                 )
-                weighted(cell)
-                cell.gravity = Gravity.CENTER
-                cell.minHeight = dp(38)
+                (chip.layoutParams as LinearLayout.LayoutParams).marginStart = dp(5)
             }
         }
         plot()
     }
 
     private fun about() {
-        val top = card()
-        title(top, "Oryvex Filter  ·  1.1.0")
-        txt(top, "Created by Muvixo  ·  100% Kotlin Edition", 14, MINT, true)
-        hint(top, "Censorship reachability diagnostics and automated unfiltered IP monitor for Android.")
+        val top = card(0x5522d3ee)
+        val topHead = box(top, true, 0, 0)
+        val badge = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0x3822d3ee, 0x306366f1)
+            ).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(maxOf(1, dp(1)), 0x6622d3ee)
+            }
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+        badge.addView(Art.Icon(this, 4, MINT), dp(32), dp(32))
+        topHead.addView(badge, LinearLayout.LayoutParams(dp(54), dp(54)))
 
+        val meta = box(topHead, false, 0, 0).apply { setPadding(dp(12), 0, 0, 0) }
+        weighted(meta)
+        txt(meta, "Oryvex Filter", 20, INK, true)
+        txt(meta, "v1.2.0  ·  Created by Muvixo", 13, MINT, true)
+
+        hint(top, "100% Kotlin Neo-Glassmorphic censorship reachability diagnostics & automated unfiltered IP monitor for Android.")
+
+        sectionLabel(body, "License & Brand Protection")
         val legal = card()
-        title(legal, "License & Brand Protection")
         hint(
             legal,
             "Copyright © 2026 Muvixo. All Rights Reserved.\n\n" +
@@ -1207,8 +1561,8 @@ class MainActivity : Activity() {
                 "brand assets without prior written authorization is strictly prohibited."
         )
 
+        sectionLabel(body, "Third-Party Components")
         val third = card()
-        title(third, "Third-Party Components")
         hint(
             third,
             "• Kotlin Standard Library (Apache License 2.0)\n" +
@@ -1231,7 +1585,11 @@ class MainActivity : Activity() {
                 "Custom Targets & Prefixes" to "Configure custom domains in Settings and track top /24 ranges in History."
             )
             for ((k, desc) in items) {
-                val c = box(content, false, 0xff142038.toInt(), 12)
+                val c = box(content, false, 0xff14213d.toInt(), 12).apply {
+                    background = shape(0xff14213d.toInt(), 16).apply {
+                        setStroke(maxOf(1, dp(1)), 0x2638bdf8)
+                    }
+                }
                 txt(c, k, 14, MINT, true)
                 hint(c, desc)
             }
@@ -1328,10 +1686,10 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        const val BG = 0xff070b14.toInt()
+        const val BG = 0xff050811.toInt()
         const val CARD = 0xff0f172a.toInt()
-        const val SUB = 0xff1a2540.toInt()
-        const val INK = 0xfff1f5f9.toInt()
+        const val SUB = 0xff16223d.toInt()
+        const val INK = 0xfff8fafc.toInt()
         const val BLUE = 0xff818cf8.toInt()
         const val DIM = 0xff94a3b8.toInt()
         const val MINT = 0xff22d3ee.toInt()

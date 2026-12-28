@@ -13,22 +13,22 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 
-/** Smooth 60/120fps native animation utilities for Oryvex Filter. */
+/** Smooth 60/120fps native motion engine for Oryvex Filter. */
 object Anim {
-    /** Material 3 / iOS-style emphasized ease-out cubic bezier. */
+    /** Material 3 Expressive / iOS-style emphasized ease-out cubic bezier. */
     val EASE_OUT = PathInterpolator(0.22f, 1.0f, 0.36f, 1.0f)
 
     /** Smooth deceleration for exit transitions. */
     val EASE_IN = AccelerateInterpolator(1.6f)
 
     /** Tactile spring overshoot for micro-interactions. */
-    val SPRING = OvershootInterpolator(1.35f)
+    val SPRING = OvershootInterpolator(1.45f)
 
     private fun enabled(): Boolean = ValueAnimator.areAnimatorsEnabled()
 
     /** Attaches subtle spring press-scale feedback to any interactive view without blocking clicks. */
     @SuppressLint("ClickableViewAccessibility")
-    fun pressScale(v: View, scaleDown: Float = 0.965f) {
+    fun pressScale(v: View, scaleDown: Float = 0.96f) {
         v.setOnTouchListener { view, event ->
             if (!enabled()) return@setOnTouchListener false
             when (event.actionMasked) {
@@ -37,7 +37,7 @@ object Anim {
                     view.animate()
                         .scaleX(scaleDown)
                         .scaleY(scaleDown)
-                        .setDuration(90)
+                        .setDuration(85)
                         .setInterpolator(EASE_OUT)
                         .start()
                 }
@@ -58,22 +58,39 @@ object Anim {
     /** Staggers child views smoothly upward with fade-in on tab switch. */
     fun staggerEnter(container: ViewGroup, dpUnit: Float) {
         if (!enabled()) return
-        val maxAnimated = minOf(container.childCount, 8)
+        val maxAnimated = minOf(container.childCount, 9)
         for (i in 0 until maxAnimated) {
             val child = container.getChildAt(i)
             child.alpha = 0f
-            child.translationY = dpUnit * 16f
+            child.translationY = dpUnit * 18f
+            child.scaleX = 0.985f
+            child.scaleY = 0.985f
             child.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(i * 34L)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setStartDelay(i * 30L)
                 .setDuration(320L)
                 .setInterpolator(EASE_OUT)
                 .start()
         }
     }
 
-    /** Smoothly animates a bottom sheet panel sliding up and backdrop dimming in. */
+    /** Subtle pop-in animation for active navigation pill or status badge. */
+    fun popIn(v: View) {
+        if (!enabled()) return
+        v.scaleX = 0.86f
+        v.scaleY = 0.86f
+        v.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(240L)
+            .setInterpolator(SPRING)
+            .start()
+    }
+
+    /** Smoothly animates a floating bottom sheet panel sliding up and backdrop dimming in. */
     fun sheetEnter(backdrop: View, panel: View, dpUnit: Float) {
         if (!enabled()) return
         backdrop.alpha = 0f
@@ -83,19 +100,21 @@ object Anim {
             .setInterpolator(EASE_OUT)
             .start()
 
-        panel.translationY = dpUnit * 180f
-        panel.alpha = 0.15f
-        panel.scaleX = 0.98f
+        panel.translationY = dpUnit * 200f
+        panel.alpha = 0.1f
+        panel.scaleX = 0.96f
+        panel.scaleY = 0.96f
         panel.animate()
             .translationY(0f)
             .alpha(1f)
             .scaleX(1f)
-            .setDuration(310L)
+            .scaleY(1f)
+            .setDuration(330L)
             .setInterpolator(EASE_OUT)
             .start()
     }
 
-    /** Smoothly slides down a bottom sheet and fades backdrop before dismissing. */
+    /** Smoothly slides down a floating bottom sheet and fades backdrop before dismissing. */
     fun sheetDismiss(backdrop: View, panel: View, dpUnit: Float, onDone: () -> Unit) {
         if (!enabled()) {
             onDone()
@@ -108,8 +127,9 @@ object Anim {
             .start()
 
         panel.animate()
-            .translationY(dpUnit * 180f)
+            .translationY(dpUnit * 190f)
             .alpha(0f)
+            .scaleX(0.97f)
             .setDuration(200L)
             .setInterpolator(EASE_IN)
             .setListener(object : AnimatorListenerAdapter() {
@@ -160,6 +180,38 @@ object Anim {
                 })
                 .start()
         }
+    }
+
+    /** Floating top toast banner slide-in and auto-dismiss. */
+    fun bannerShow(banner: View, dpUnit: Float, onDone: () -> Unit) {
+        if (!enabled()) {
+            banner.postDelayed(onDone, 2200L)
+            return
+        }
+        banner.alpha = 0f
+        banner.translationY = -dpUnit * 32f
+        banner.scaleX = 0.94f
+        banner.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .scaleX(1f)
+            .setDuration(260L)
+            .setInterpolator(SPRING)
+            .start()
+
+        banner.postDelayed({
+            banner.animate()
+                .alpha(0f)
+                .translationY(-dpUnit * 24f)
+                .setDuration(200L)
+                .setInterpolator(EASE_IN)
+                .setListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        onDone()
+                    }
+                })
+                .start()
+        }, 2300L)
     }
 
     /** Soft breathing pulse animation for live probing indicators. */

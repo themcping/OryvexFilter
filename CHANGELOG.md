@@ -1,5 +1,11 @@
 # Changelog — Oryvex Filter
 
+## 1.2.0 — Next-Gen Neo-Glassmorphic Kotlin GUI (Created by Muvixo)
+- **Floating Glassmorphic Dock Navigation:** Replaced the classic bottom bar with a detached hovering glass pill dock (`28dp` radius, luminous cyan rim stroke, animated spring pop-in active pill) over an obsidian-aurora gradient canvas.
+- **Bento Telemetry Dashboard:** Added a 3-column quick-stat Bento row (Active IP with tap-to-copy, live Engine badge, and History Match Rate), upgraded Hero telemetry card with dynamic status rim lighting, and luminous cyan-to-indigo gradient CTA pills.
+- **Modern Target Matrix & Pill Switches:** Added recessed segmented IPv4/IPv6 switches, glass icon badges per endpoint with domain subtitles and latency status pills (`v4 ✓ 142ms`), custom animated iOS/Material 3 pill toggle switches in Settings, and tracked uppercase section headers.
+- **Detached Floating Bottom Sheets & In-App Toast Banner:** Upgraded all modals in `Ui.kt` to detached floating rounded glass cards and replaced stock Android toasts with an animated top glass notification pill.
+
 ## 1.1.0 — 100% Kotlin Rewrite & Smooth 60/120fps Animations (Created by Muvixo)
 - **Full Kotlin Rewrite:** Ported 100% of app source code (14 `.kt` files) and all unit/loopback HTTPS tests (6 `.kt` files) to idiomatic Kotlin 2.0.21 — zero Java source files remaining.
 - **Dedicated Motion Engine (`Anim.kt`):** Added custom cubic-bezier (`PathInterpolator`) and spring-overshoot curves, tactile press-scale micro-interactions on buttons/cards/tabs, staggered card entrances, smooth tab crossfade transitions, animated expand/collapse accordions, animated status badge pop-ins, and smooth bottom-sheet slide-up/slide-down modals with dimmed backdrop fade.

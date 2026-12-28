@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Language-100%25%20Kotlin-7F52FF?style=for-the-badge&labelColor=0F172A" alt="100% Kotlin">
   <img src="https://img.shields.io/badge/Platform-Android%2010%2B-22D3EE?style=for-the-badge&labelColor=0F172A" alt="Android 10+">
-  <img src="https://img.shields.io/badge/Version-1.1.0-6366F1?style=for-the-badge&labelColor=0F172A" alt="Version 1.1.0">
+  <img src="https://img.shields.io/badge/Version-1.2.0-6366F1?style=for-the-badge&labelColor=0F172A" alt="Version 1.2.0">
   <img src="https://img.shields.io/badge/Engine-Root%20%2B%20Shizuku-0EA5E9?style=for-the-badge&labelColor=0F172A" alt="Root + Shizuku">
   <img src="https://img.shields.io/badge/CI%2FCD-Auto%20Tag%20%26%20Release-10B981?style=for-the-badge&labelColor=0F172A" alt="CI/CD">
   <img src="https://img.shields.io/badge/License-Proprietary-FB7185?style=for-the-badge&labelColor=0F172A" alt="Proprietary License">
@@ -47,7 +47,7 @@
 
 - **`.github/workflows/ci.yml`** runs on every push and pull request: installs verified Kotlin 2.0.21, verifies bundled dependency checksums, runs unit and loopback HTTPS probe tests (`tests/run.sh`), builds an aligned unsigned APK, and uploads it as a CI artifact.
 - **`.github/workflows/release.yml`** runs on pushes to `main`, `v*` tag pushes, or manual dispatch:
-  1. Reads `versionName` from `app/build.gradle` (e.g., `1.1.0`) and computes `v1.1.0`.
+  1. Reads `versionName` from `app/build.gradle` (e.g., `1.2.0`) and computes `v1.2.0`.
   2. If triggered by a tag push, it strictly verifies `tag == v<versionName>` (preventing version/tag drift).
   3. If triggered on `main` and `v<versionName>` does not yet exist, it runs all tests, builds & signs `OryvexFilter-<versionName>.apk`, generates `SHA256SUMS`, creates tag `v<versionName>`, and publishes the GitHub Release automatically. If the tag already exists, it skips gracefully without conflict.
 
@@ -100,5 +100,5 @@ Oryvex Filter is governed by the **Oryvex Filter Proprietary Source-Available Li
 ---
 
 <p align="center">
-  <strong>Created by Muvixo</strong> · Oryvex Filter v1.1.0 (100% Kotlin)
+  <strong>Created by Muvixo</strong> · Oryvex Filter v1.2.0 (100% Kotlin)
 </p>

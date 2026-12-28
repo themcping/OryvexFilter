@@ -10,9 +10,8 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 
-/** Custom glassmorphic dark bottom-sheets and modals with smooth enter/exit animations. */
+/** Floating Neo-Glassmorphic dark modals, pickers, and input sheets for Oryvex Filter. */
 object Ui {
 
     class SheetHandle(
@@ -46,25 +45,30 @@ object Ui {
         d.window?.apply {
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            @Suppress("DEPRECATION")
             statusBarColor = 0x00000000
-            navigationBarColor = 0xff0b1222.toInt()
+            @Suppress("DEPRECATION")
+            navigationBarColor = 0xff050811.toInt()
         }
 
         val dpUnit = a.resources.displayMetrics.density
         val backdrop = FrameLayout(a).apply {
-            setBackgroundColor(0xCC030712.toInt())
+            setBackgroundColor(0xD802050E.toInt())
         }
 
+        // Modern floating glass card sheet (detached with rounded all-4 corners)
         val panel = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(26))
+            setPadding(a.dp(20), a.dp(12), a.dp(20), a.dp(22))
             isClickable = true
-            background = GradientDrawable().apply {
-                setColor(0xff0d1526.toInt())
-                val r = a.dp(24).toFloat()
-                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setStroke(maxOf(1, a.dp(1)), 0xff243554.toInt())
+            elevation = a.dp(24).toFloat()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xff131f3a.toInt(), 0xff0b1326.toInt())
+            ).apply {
+                cornerRadius = a.dp(28).toFloat()
+                setStroke(maxOf(1, a.dp(1)), 0x4438bdf8)
             }
         }
 
@@ -72,9 +76,14 @@ object Ui {
         backdrop.setOnClickListener { sheetHandle.dismiss() }
         d.setOnCancelListener { sheetHandle.dismiss() }
 
-        // Drag handle pill
-        val handlePill = View(a).apply { background = a.shape(0xff334155.toInt(), 4) }
-        val hlp = LinearLayout.LayoutParams(a.dp(40), a.dp(4)).apply {
+        // Luminous drag handle pill
+        val handlePill = View(a).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0x5522d3ee, 0x55818cf8)
+            ).apply { cornerRadius = a.dp(4).toFloat() }
+        }
+        val hlp = LinearLayout.LayoutParams(a.dp(44), a.dp(4)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = a.dp(14)
         }
@@ -87,18 +96,25 @@ object Ui {
         a.txt(titles, title, 18, MainActivity.INK, true)
         if (!subtitle.isNullOrEmpty()) a.txt(titles, subtitle, 12, MainActivity.BLUE, false)
 
-        val close = a.txt(head, "×", 20, MainActivity.DIM, true)
+        val close = a.txt(head, "×", 19, MainActivity.DIM, true)
         a.fixed(close)
         close.gravity = Gravity.CENTER
-        close.minWidth = a.dp(36)
-        close.minHeight = a.dp(36)
-        close.background = a.shape(0xff17223a.toInt(), 18)
+        close.minWidth = a.dp(34)
+        close.minHeight = a.dp(34)
+        close.background = a.shape(0xff1a2947.toInt(), 17).apply {
+            setStroke(maxOf(1, a.dp(1)), 0x2694a3b8)
+        }
         a.tap(close) { sheetHandle.dismiss() }
 
-        val div = View(a).apply { setBackgroundColor(0x2838bdf8) }
+        val div = View(a).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0x0022d3ee, 0x4422d3ee, 0x00818cf8)
+            )
+        }
         val dlp = LinearLayout.LayoutParams(-1, maxOf(1, a.dp(1))).apply {
-            topMargin = a.dp(8)
-            bottomMargin = a.dp(10)
+            topMargin = a.dp(10)
+            bottomMargin = a.dp(12)
         }
         panel.addView(div, dlp)
 
@@ -113,7 +129,9 @@ object Ui {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM
-        )
+        ).apply {
+            setMargins(a.dp(10), a.dp(24), a.dp(10), a.dp(14))
+        }
         backdrop.addView(panel, plp)
 
         d.setContentView(backdrop)
@@ -142,7 +160,7 @@ object Ui {
                 }
             }
             val row = a.box(body, true, 0, 0)
-            (row.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(12)
+            (row.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(14)
             a.btn(row, "Cancel", MainActivity.SUB) { handle.dismiss() }
             val ok = a.btn(
                 row,
@@ -165,9 +183,9 @@ object Ui {
     ) {
         sheet(a, title, subtitle) { body, handle ->
             for (i in labels.indices) {
-                val item = a.box(body, true, 0xff142038.toInt(), 14)
-                item.background = a.shape(0xff142038.toInt(), 14).apply {
-                    setStroke(maxOf(1, a.dp(1)), 0xff223252.toInt())
+                val item = a.box(body, true, 0xff14213d.toInt(), 14)
+                item.background = a.shape(0xff14213d.toInt(), 16).apply {
+                    setStroke(maxOf(1, a.dp(1)), 0x3338bdf8)
                 }
                 (item.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(8)
 
@@ -177,7 +195,7 @@ object Ui {
                 if (descs != null && i < descs.size) {
                     a.txt(col, descs[i], 12, MainActivity.DIM, false)
                 }
-                val chev = a.txt(item, "›", 18, MainActivity.MINT, true)
+                val chev = a.txt(item, "›", 20, MainActivity.MINT, true)
                 a.fixed(chev)
                 a.tap(item) { handle.dismiss { onPick(i) } }
             }
@@ -191,22 +209,22 @@ object Ui {
         selected: Int,
         onPick: (Int) -> Unit
     ) {
-        sheet(a, title, "Select a value") { body, handle ->
+        sheet(a, title, "Choose an option") { body, handle ->
             for (i in labels.indices) {
                 val active = i == selected
                 val row = a.box(
                     body,
                     true,
-                    if (active) 0xff112b3d.toInt() else 0xff131d33.toInt(),
-                    13
+                    if (active) 0xff112b42.toInt() else 0xff131e36.toInt(),
+                    14
                 )
                 row.background = a.shape(
-                    if (active) 0xff112b3d.toInt() else 0xff131d33.toInt(),
-                    14
+                    if (active) 0xff112b42.toInt() else 0xff131e36.toInt(),
+                    16
                 ).apply {
-                    setStroke(maxOf(1, a.dp(1)), if (active) MainActivity.MINT else 0xff1f2d47.toInt())
+                    setStroke(maxOf(1, a.dp(1)), if (active) MainActivity.MINT else 0x2694a3b8)
                 }
-                (row.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(7)
+                (row.layoutParams as LinearLayout.LayoutParams).topMargin = a.dp(8)
 
                 a.weighted(a.txt(row, labels[i], 14, if (active) MainActivity.MINT else MainActivity.INK, active))
                 val dot = a.txt(row, if (active) "●" else "○", 15, if (active) MainActivity.MINT else MainActivity.DIM, true)
@@ -233,14 +251,14 @@ object Ui {
                 textSize = 15f
                 isSingleLine = true
                 typeface = a.regular
-                setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(12))
-                background = a.shape(0xff090f1d.toInt(), 14).apply {
+                setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14))
+                background = a.shape(0xff070d1c.toInt(), 16).apply {
                     setStroke(maxOf(1, a.dp(1)), MainActivity.MINT)
                 }
             }
             val lp = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = a.dp(6)
-                bottomMargin = a.dp(12)
+                bottomMargin = a.dp(14)
             }
             body.addView(et, lp)
 
